@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-26
+
 ### Added
 - **CLI exit codes for FT's failures**: `lookup` and `history` answer FT being unreachable, timing out, or answering 5xx with exit 12 (`UNAVAILABLE`, error codes `CONNECTION_FAILED`, `UPSTREAM_TIMEOUT`, `UPSTREAM_UNAVAILABLE`) and a 429 with exit 11 (`RATE_LIMITED`, with `retry_after_ms` from `Retry-After`), both retryable; a `ScraperError` (`FT_PAGE_CHANGED`) or another 4xx (`UPSTREAM_REJECTED`) with the new exit 80 (`UPSTREAM_CHANGED`), and a TLS failure with exit 4 (`PRECONDITION`, `TLS_FAILED`), neither retryable. They used to exit 1 as `HANDLER_CRASHED`, which reads as a bug in ftmarkets (#17)
 
@@ -14,7 +16,6 @@ All notable changes to this project will be documented in this file.
 - **`get_history()`'s `History.security.currency`** is the currency the tearsheet states, read from the tearsheet it already fetches for the XID; it used to be unset (#8)
 - **Dependency**: Bumped `pydantic-market-data` to `>=0.10.0`. Since 0.9.0 its `ISIN` value object validates itself and is accepted by `Security(isin=...)`, so the scraper now builds `ISIN(value)` directly and passes it to `Security` instead of working around the old behaviour. Search results are unchanged
 - **BREAKING: a NaN or infinite price in FT's chart response raises `ScraperError`** (`FT_PAGE_CHANGED`, exit 80 in the CLI): `pydantic-market-data` 0.10.0's `OHLCV` rejects non-finite values, so `get_history()` no longer returns candles holding NaN. `FTDataSource.validate()` also rejects a NaN or infinite `price` argument with `ValidationError`
-- **Dependency**: The `cli` extra pins `treaty==1.0.0rc20`
 - **Dependency**: `pandas` and `html5lib` are no longer direct dependencies; nothing in ftmarkets imports them. `pandas` still installs through `pydantic-market-data` (for `History.to_pandas()`), under its own floor (`pandas>=2.2.0`) rather than ours (`>=2.3.3`); `html5lib` no longer installs (#22)
 - **CI**: `ci.yml` tests Python 3.11, 3.12, and 3.13 as well as 3.10 and 3.14; `publish.yml` also runs the test suite on 3.14 with the `cli` extra, so the CLI tests run before `uv publish` (#22)
 
@@ -27,6 +28,9 @@ All notable changes to this project will be documented in this file.
 - **`Scraper.get_xid()` regex fallback** no longer reads an `xid` inside a longer name, such as `var maxid = 42;` (#19)
 - **BREAKING: `FTDataSource.resolve()` applies `SecurityQuery.symbol` alongside `figi` or `isin`**: it keeps only the FIGI or ISIN hits whose symbol matches, ignoring case (an exact match first, else a listing the symbol's `:`-separated parts begin, so `4GLD:LSE` matches `4GLD:LSE:GBX` but `4GLD:LSE:GBX` does not match `4GLD:LSE`); with none, it tries the ISIN after the FIGI, then searches the symbol itself. It used to take the first FIGI or ISIN hit and ignore the symbol, e.g. `4GLD:GER:EUR` for `isin="DE000A0S9GB0", symbol="4GLD:LSE:GBX"`. A query with only one of them is unchanged (#20)
 - **An exact-match tearsheet result had no currency, exchange, or country**, so `resolve(SecurityQuery(symbol="AAPL:NSQ:USD", currency="USD"))` and `history --exchange` dropped the only candidate. It now takes the currency the tearsheet states, else the symbol's suffix, else the country's currency (none for a UK line), and the exchange and country from the tearsheet's symbol menu where FT shows one (equities) (#8)
+
+### Security
+- The lock file moves to patched releases of certifi, urllib3, lxml, requests, idna, pydantic-settings, python-dotenv, pytest and Pygments; the published package does not pin them
 
 ## [0.8.0] - 2026-10-02
 
